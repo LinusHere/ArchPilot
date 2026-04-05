@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ArchPilot · 架构助手</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --panel: #ffffff;
+    --ink: #15202b;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --brand: #2563eb;
+    --brand-soft: #eff4ff;
+    --navy: #0f172a;
+    --navy-soft: #1e293b;
+    --ok: #16a34a;
+    --warn: #d97706;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .layout { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ---------- 侧边栏 ---------- */
+  .sidebar {
+    width: 288px;
+    flex: 0 0 288px;
+    background: linear-gradient(180deg, var(--navy), #111c31);
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 18px 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 17px; color: #fff;
+  }
+  .brand h1 { font-size: 17px; margin: 0; letter-spacing: .2px; }
+  .brand p { margin: 2px 0 0; font-size: 11px; color: #94a3b8; }
+  .status {
+    margin-top: 16px;
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 10px; border-radius: 8px;
+    background: rgba(255,255,255,.06);
+    font-size: 11.5px; color: #cbd5e1;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); flex: none; }
+  .dot.ok { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.18); }
+  .section-title {
+    margin: 22px 4px 9px;
+    font-size: 11px; letter-spacing: .8px; text-transform: uppercase;
+    color: #7c8aa5;
+  }
+  .doc-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+  .doc {
+    padding: 9px 10px; border-radius: 8px;
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.06);
+    font-size: 12px; line-height: 1.45;
+  }
+  .doc strong { display: block; font-weight: 500; color: #e2e8f0; word-break: break-all; }
+  .doc span { color: #8ba0bd; font-size: 10.5px; }
+  .empty-doc { font-size: 11.5px; color: #7c8aa5; line-height: 1.6; padding: 4px; }
+  .sidebar-foot { margin-top: 14px; font-size: 10.5px; color: #64748b; line-height: 1.6; }
+  .new-chat {
+    margin-top: 14px; width: 100%;
+    padding: 9px; border-radius: 8px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.05); color: #dbe4f0;
+    font-size: 12px; font-family: inherit;
+  }
+  .new-chat:hover { background: rgba(255,255,255,.1); }
+
+  /* ---------- 主区域 ---------- */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .chat { flex: 1; overflow-y: auto; padding: 28px 24px 12px; }
+  .chat-inner { max-width: 840px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+  .welcome { padding: 34px 8px 6px; }
+  .welcome h2 { font-size: 24px; margin: 0 0 8px; letter-spacing: -.3px; }
+  .welcome p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+  .suggestions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
+  .suggestion {
+    padding: 9px 13px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel);
+    font-size: 12.5px; color: #334155; font-family: inherit;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .suggestion:hover { border-color: #b9cdf5; box-shadow: 0 3px 10px rgba(37,99,235,.09); }
+
+  .msg { display: flex; flex-direction: column; gap: 8px; }
+  .msg.user { align-items: flex-end; }
+  .bubble {
+    max-width: 86%;
+    padding: 12px 15px;
+    border-radius: 13px;
+    font-size: 13.5px; line-height: 1.75;
+    word-wrap: break-word; overflow-wrap: anywhere;
+  }
+  .msg.user .bubble {
+    background: var(--brand); color: #fff;
+    border-bottom-right-radius: 4px;
+    white-space: pre-wrap;
+  }
+  .msg.bot .bubble {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 2px 8px rgba(15,23,42,.035);
+    max-width: 96%;
+  }
+  .bubble p { margin: 0 0 8px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble h4 { margin: 4px 0 8px; font-size: 13.5px; }
+  .bubble ul, .bubble ol { margin: 4px 0 9px; padding-left: 21px; }
+  .bubble li { margin: 3px 0; }
+  .bubble .table-wrap { overflow-x: auto; margin: 6px 0 10px; }
+  .bubble table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  .bubble th, .bubble td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .bubble th { background: #f8fafc; font-weight: 600; }
+  .bubble pre {
+    background: #0f172a; color: #e2e8f0;
+    padding: 11px 13px; border-radius: 8px;
+    overflow-x: auto; font-size: 12px; line-height: 1.6;
+  }
+  .bubble code {
+    background: #eef2f8; padding: 1px 5px; border-radius: 4px;
+    font-family: Consolas, "Courier New", monospace; font-size: 12px;
+  }
+  .bubble pre code { background: transparent; padding: 0; color: inherit; }
+  .cite { color: var(--brand); font-weight: 600; font-size: 11.5px; }
+
+  .sources { display: flex; flex-wrap: wrap; gap: 6px; }
+  .source {
+    border: 1px solid #dbe6fb; background: var(--brand-soft);
+    color: #1e40af; border-radius: 7px; font-size: 11px;
+    padding: 4px 8px; cursor: pointer;
+  }
+  .source summary::-webkit-details-marker { display: none; }
+  .source summary { list-style: none; }
+  .source[open] { flex-basis: 100%; background: #f8faff; color: #334155; }
+  .source .quote {
+    margin: 7px 0 2px; padding-top: 7px;
+    border-top: 1px dashed #dbe6fb;
+    color: #64748b; font-size: 11.5px; line-height: 1.7;
+    white-space: pre-wrap; max-height: 180px; overflow-y: auto;
+  }
+  .meta { font-size: 11px; color: #94a3b8; }
+  .meta.warn { color: var(--warn); }
+  .typing::after {
+    content: ""; display: inline-block; width: 6px; height: 14px;
+    background: var(--brand); margin-left: 3px; vertical-align: -2px;
+    animation: blink 1s steps(2, start) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---------- 输入区 ---------- */
+  .composer-wrap { padding: 12px 24px 20px; background: linear-gradient(180deg, rgba(244,246,249,0), var(--bg) 30%); }
+  .composer {
+    max-width: 840px; margin: 0 auto;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 13px; padding: 10px 11px 9px;
+    box-shadow: 0 6px 24px rgba(15,23,42,.07);
+  }
+  .composer:focus-within { border-color: #a8c2f2; box-shadow: 0 8px 28px rgba(37,99,235,.12); }
+  textarea {
+    width: 100%; border: 0; outline: 0; resize: none;
+    font-family: inherit; font-size: 13.5px; line-height: 1.65;
+    color: var(--ink); background: transparent; max-height: 150px;
+  }
+  .composer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 5px; }
+  .hint { font-size: 10.5px; color: #94a3b8; }
+  .send {
+    border: 0; border-radius: 8px; padding: 8px 17px;
+    background: var(--brand); color: #fff; font-size: 12.5px;
+    font-family: inherit; cursor: pointer; font-weight: 500;
+  }
+  .send:hover { background: #1d4ed8; }
+  .send.stop { background: #dc2626; }
+  .send:disabled { background: #93b4f3; cursor: not-allowed; }
+
+  @media (max-width: 860px) {
+    .layout { flex-direction: column; height: auto; min-height: 100vh; }
+    .sidebar { width: 100%; flex: none; padding: 14px 16px; }
+    .doc-list { max-height: 120px; }
+    .sidebar-foot, .section-title { display: none; }
+    .new-chat { margin-top: 10px; }
+    .chat { padding: 18px 14px 8px; }
+    .composer-wrap { padding: 8px 14px 14px; }
+    .bubble, .msg.bot .bubble { max-width: 94%; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">A</div>
+      <div>
+        <h1>ArchPilot</h1>
+        <p>架构助手 · 基于预置方案文档</p>
+      </div>
+    </div>
+    <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">正在连接知识库…</span></div>
+
+    <div class="section-title">已学习文档</div>
+    <div class="doc-list" id="docList"><div class="empty-doc">加载中…</div></div>
+
+    <button class="new-chat" id="newChat">＋ 新建会话</button>
+    <div class="sidebar-foot" id="footInfo"></div>
+  </aside>
+
+  <main class="main">
+    <div class="chat" id="chat">
+      <div class="chat-inner" id="chatInner">
+        <div class="welcome" id="welcome">
+          <h2>有什么架构问题？</h2>
+          <p>我会优先依据已学习的架构方案文档回答，并标注出处；资料未覆盖时会明确说明。</p>
+          <div class="suggestions">
+            <button class="suggestion">容器化改造有哪几种方式，各自优缺点是什么？</button>
+            <button class="suggestion">微服务架构改造的收益和风险有哪些？</button>
+            <button class="suggestion">容器化改造前需要做哪些资源和成本规划？</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="composer">
+        <textarea id="input" rows="1" placeholder="输入你的架构问题，例如：单体应用如何做容器化改造？"></textarea>
+        <div class="composer-row">
+          <span class="hint">Enter 发送 · Shift + Enter 换行</span>
+          <button class="send" id="sendBtn">发送</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  const chatInner = document.getElementById("chatInner");
+  const chat = document.getElementById("chat");
+  const input = document.getElementById("input");
+  const sendBtn = document.getElementById("sendBtn");
+  const welcome = document.getElementById("welcome");
+  const docList = document.getElementById("docList");
+  const statusDot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+  const footInfo = document.getElementById("footInfo");
+
+  let sessionId = localStorage.getItem("archpilot_session");
+  if (!sessionId) {
+    sessionId = "web-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem("archpilot_session", sessionId);
+  }
+  let controller = null;
+  let busy = false;
+
+  function escapeHtml(text) {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function inline(text) {
+    return text
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\[(\d+)\]/g, '<span class="cite">[$1]</span>');
+  }
+
+  function buildTable(rows) {
+    const splitCells = (row) => row.replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => inline(cell.trim()));
+    let head = null;
+    const body = [];
+    rows.forEach((row) => {
+      if (/^[\s:|-]+$/.test(row.replace(/\|/g, ""))) { return; }
+      const values = splitCells(row);
+      if (!head) { head = values; return; }
+      body.push(values);
+    });
+    if (!head) { return ""; }
+    let html = '<div class="table-wrap"><table><thead><tr>' +
+      head.map((value) => "<th>" + value + "</th>").join("") + "</tr></thead><tbody>";
+    body.forEach((values) => {
+      html += "<tr>" + values.map((value) => "<td>" + value + "</td>").join("") + "</tr>";
+    });
+    return html + "</tbody></table></div>";
+  }
+
+  function renderMarkdown(source) {
+    const parts = source.split("```");
+    let html = "";
+    for (let i = 0; i < parts.length; i++) {
+      if (i % 2 === 1) {
+        html += "<pre><code>" + escapeHtml(parts[i].replace(/^[a-zA-Z0-9_-]*\n/, "")) + "</code></pre>";
+        continue;
+      }
+      const lines = escapeHtml(parts[i]).split("\n");
+      let out = "", inUl = false, inOl = false;
+      const closeLists = () => {
+        if (inUl) { out += "</ul>"; inUl = false; }
+        if (inOl) { out += "</ol>"; inOl = false; }
+      };
+      let index = 0;
+      while (index < lines.length) {
+        const line = lines[index].trimEnd();
+        if (/^\s*\|.*\|\s*$/.test(line)) {
+          closeLists();
+          const rows = [];
+          while (index < lines.length && /^\s*\|.*\|\s*$/.test(lines[index].trimEnd())) {
+            rows.push(lines[index].trim());
+            index++;
+          }
+          out += buildTable(rows);
+          continue;
+        }
+        index++;
+        const heading = line.match(/^#{1,4}\s+(.+)$/);
+        const ul = line.match(/^\s*[-*]\s+(.+)$/);
+        const ol = line.match(/^\s*\d+[.)]\s+(.+)$/);
+        if (heading) {
+          closeLists();
+          out += "<h4>" + inline(heading[1]) + "</h4>";
+        } else if (ul) {
+          if (inOl) { out += "</ol>"; inOl = false; }
+          if (!inUl) { out += "<ul>"; inUl = true; }
+          out += "<li>" + inline(ul[1]) + "</li>";
+        } else if (ol) {
+          if (inUl) { out += "</ul>"; inUl = false; }
+          if (!inOl) { out += "<ol>"; inOl = true; }
+          out += "<li>" + inline(ol[1]) + "</li>";
+        } else if (line.trim() === "") {
+          closeLists();
+        } else {
+          closeLists();
+          out += "<p>" + inline(line) + "</p>";
+        }
+      }
+      closeLists();
+      html += out;
+    }
+    return html;
+  }
+
+  function scrollToBottom() {
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function addUserMessage(text) {
+    const node = document.createElement("div");
+    node.className = "msg user";
+    node.innerHTML = '<div class="bubble"></div>';
+    node.querySelector(".bubble").textContent = text;
+    chatInner.appendChild(node);
+    scrollToBottom();
+    return node;
+  }
+
+  function addBotMessage() {
+    const node = document.createElement("div");
+    node.className = "msg bot";
+    node.innerHTML = '<div class="bubble typing"></div><div class="sources"></div><div class="meta"></div>';
+    chatInner.appendChild(node);
+    return {
+      node,
+      bubble: node.querySelector(".bubble"),
+      sources: node.querySelector(".sources"),
+      meta: node.querySelector(".meta"),
+    };
+  }
+
+  function renderSources(target, payload) {
+    const citations = payload.citations || [];
+    const chunks = payload.chunks || [];
+    if (!citations.length) {
+      target.sources.innerHTML = "";
+      return;
+    }
+    target.sources.innerHTML = "";
+    citations.forEach((cit) => {
+      const matched = chunks.find(
+        (c) => c.doc_title === cit.doc_title && c.page === cit.page && c.section === cit.section &&
+          (!cit.snippet || c.text.replace(/^\s+/, "").indexOf(cit.snippet) === 0)
+      ) || chunks.find(
+        (c) => c.doc_title === cit.doc_title && c.page === cit.page && c.section === cit.section
+      );
+      const details = document.createElement("details");
+      details.className = "source";
+      details.innerHTML = "<summary>[" + cit.index + "] " + escapeHtml(cit.label) + "</summary>";
+      if (matched) {
+        const quote = document.createElement("div");
+        quote.className = "quote";
+        quote.textContent = matched.text;
+        details.appendChild(quote);
+      }
+      target.sources.appendChild(details);
+    });
+  }
+
+  async function send() {
+    if (busy) { return; }
+    const text = input.value.trim();
+    if (!text) { return; }
+
+    if (welcome) { welcome.style.display = "none"; }
+    input.value = "";
+    input.style.height = "auto";
+    addUserMessage(text);
+
+    const bot = addBotMessage();
+    let answer = "";
+    let raf = 0;
+    busy = true;
+    controller = new AbortController();
+    sendBtn.textContent = "停止";
+    sendBtn.classList.add("stop");
+
+    const paint = () => {
+      raf = 0;
+      bot.bubble.innerHTML = renderMarkdown(answer) || '<span style="color:#94a3b8">思考中…</span>';
+      scrollToBottom();
+    };
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, session_id: sessionId }),
+        signal: controller.signal,
+      });
+      if (!response.ok || !response.body) {
+        throw new Error("HTTP " + response.status);
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) { break; }
+        buffer += decoder.decode(value, { stream: true });
+        let boundary;
+        while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+          const block = buffer.slice(0, boundary);
+          buffer = buffer.slice(boundary + 2);
+          for (const line of block.split("\n")) {
+            if (!line.startsWith("data:")) { continue; }
+            const payload = JSON.parse(line.slice(5).trim());
+            if (payload.type === "sources") {
+              renderSources(bot, payload);
+              bot.meta.textContent = payload.gated
+                ? "预置资料未覆盖该问题，以下为通用建议"
+                : "基于 " + payload.citations.length + " 处资料片段";
+              bot.meta.className = "meta" + (payload.gated ? " warn" : "");
+            } else if (payload.type === "delta") {
+              answer += payload.text;
+              if (!raf) { raf = requestAnimationFrame(paint); }
+            } else if (payload.type === "error") {
+              throw new Error(payload.message);
+            }
+          }
+        }
+      }
+      if (raf) { cancelAnimationFrame(raf); }
+      paint();
+      bot.bubble.classList.remove("typing");
+      if (!answer) {
+        bot.bubble.innerHTML = '<span style="color:#94a3b8">没有生成内容，请重试。</span>';
+      }
+    } catch (error) {
+      bot.bubble.classList.remove("typing");
+      if (error.name === "AbortError") {
+        bot.bubble.innerHTML = renderMarkdown(answer) +
+          '<p style="color:#94a3b8;font-size:11px">（已停止生成）</p>';
+      } else {
+        bot.bubble.innerHTML = '<span style="color:#dc2626">请求失败：' + escapeHtml(error.message) + "</span>";
+      }
+    } finally {
+      busy = false;
+      controller = null;
+      sendBtn.textContent = "发送";
+      sendBtn.classList.remove("stop");
+      scrollToBottom();
+    }
+  }
+
+  function autoResize() {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 150) + "px";
+  }
+
+  input.addEventListener("input", autoResize);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      send();
+    }
+  });
+  sendBtn.addEventListener("click", () => {
+    if (busy && controller) {
+      controller.abort();
+      return;
+    }
+    send();
+  });
+  document.querySelectorAll(".suggestion").forEach((button) => {
+    button.addEventListener("click", () => {
+      input.value = button.textContent;
+      autoResize();
+      input.focus();
+    });
+  });
+  document.getElementById("newChat").addEventListener("click", async () => {
+    try {
+      await fetch("/api/session/clear", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId }),
+      });
+    } catch (error) { /* 忽略 */ }
+    sessionId = "web-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem("archpilot_session", sessionId);
+    chatInner.innerHTML = "";
+    chatInner.appendChild(welcome);
+    welcome.style.display = "";
+  });
+
+  async function loadStatus() {
+    try {
+      const response = await fetch("/api/health");
+      const data = await response.json();
+      statusDot.classList.add("ok");
+      statusText.textContent = "已就绪 · " + data.points + " 个知识片段";
+      footInfo.textContent = data.llm + " · " + data.embedding + " · " + data.device;
+      const docsResponse = await fetch("/api/docs");
+      const docs = (await docsResponse.json()).documents || [];
+      if (!docs.length) {
+        docList.innerHTML = '<div class="empty-doc">知识库为空，请先执行 ingest 入库。</div>';
+        return;
+      }
+      docList.innerHTML = docs.map((doc) =>
+        '<div class="doc"><strong>' + escapeHtml(doc.title) + '</strong><span>' +
+        escapeHtml(doc.source_type) + " · " + doc.chunk_count + " 片段</span></div>"
+      ).join("");
+    } catch (error) {
+      statusText.textContent = "知识库连接失败";
+      docList.innerHTML = '<div class="empty-doc">无法连接后端服务。</div>';
+    }
+  }
+
+  loadStatus();
+  input.focus();
+})();
+</script>
+</body>
+</html>
