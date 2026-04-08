@@ -18,6 +18,24 @@
 - **飞书机器人**：长连接模式，无需公网地址；支持 `/状态`、`/新会话`、`/帮助` 指令
 
 
+---
+
+## 技术栈
+
+| 模块 | 选型 |
+|---|---|
+| 语言 / 依赖管理 | Python 3.11+，`pyproject.toml`（pip 或 uv 均可） |
+| LLM 编排 | LangChain + OpenAI 兼容接口（DashScope） |
+| 向量模型 | sentence-transformers，`BAAI/bge-small-zh-v1.5`（512 维，CPU） |
+| 向量数据库 | Qdrant|
+| 关键词检索 | rank-bm25 |
+| PDF 解析 | PyMuPDF / pymupdf4llm |
+| Web 服务 | FastAPI + Uvicorn，HTML/JS 单页界面 |
+| 飞书 SDK | lark-oapi（WebSocket 长连接） |
+| 命令行 | Typer + Rich |
+
+---
+
 ## 快速开始
 
 ### 1. 环境准备
