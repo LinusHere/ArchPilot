@@ -16,3 +16,58 @@
 - **多轮对话**：按会话保存上下文，支持清空重开
 - **流式输出**：Web 端 SSE 逐字返回，先展示参考来源再生成答案
 - **飞书机器人**：长连接模式，无需公网地址；支持 `/状态`、`/新会话`、`/帮助` 指令
+
+
+## 快速开始
+
+### 1. 环境准备
+
+需要 Python 3.11+，以及可访问的 Qdrant 实例（本地或虚拟机均可）。
+
+```bash
+python -m venv .venv
+.\.venv\Scripts\activate          # Windows PowerShell
+pip install -e .                  # 或：uv sync
+```
+
+首次运行会加载本地向量模型。若模型已缓存在 `~/.cache/huggingface/hub`，可设置 `HF_HUB_OFFLINE=1` 避免联网探测。
+
+### 2. 配置
+
+```bash
+copy .env.example .env
+```
+
+编辑 `.env`，至少填写以下三项：
+
+```ini
+DASHSCOPE_API_KEY=sk-xxx
+DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+VECTOR_DB_URL=http://127.0.0.1:6333
+```
+
+需要飞书机器人时再补充 `FEISHU_APP_ID` / `FEISHU_APP_SECRET`。
+
+### 3. 入库
+
+```bash
+python -m archpilot ingest
+```
+
+默认处理 `data/documents/` 下的所有 PDF，以及 `data/feishu_online_doc.md` 中列出的云文档链接。
+
+### 4. 确认状态
+
+```bash
+python -m archpilot status
+```
+
+输出 Qdrant 连通性、集合片段数、模型信息与已入库文档清单。
+
+### 5. 开始使用
+
+```bash
+python -m archpilot ask "容器化改造有哪几种方式？"
+python -m archpilot web --port 8000     # 浏览器打开 http://127.0.0.1:8000
+python -m archpilot feishu              # 启动飞书机器人（需常驻）
+```
