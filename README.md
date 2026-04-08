@@ -89,3 +89,19 @@ python -m archpilot ask "容器化改造有哪几种方式？"
 python -m archpilot web --port 8000     # 浏览器打开 http://127.0.0.1:8000
 python -m archpilot feishu              # 启动飞书机器人（需常驻）
 ```
+
+---
+
+## 飞书机器人配置
+
+1. 在[飞书开放平台](https://open.feishu.cn/)创建企业自建应用，开启**机器人**能力
+2. 事件订阅方式选择**长连接**，订阅事件 `im.message.receive_v1`
+3. 开通权限：
+   - `im:message`
+   - `im:message:send_as_bot`
+   - `wiki:wiki:readonly`（读取知识库节点）
+   - `docx:document:readonly`（读取云文档正文）
+4. 将应用添加为相关知识库的成员（知识库设置 → 成员），否则读不到 wiki 内容
+5. 在 `.env` 中填入 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`，执行 `python -m archpilot feishu`
+
+群聊中需 **@机器人** 才会响应，私聊直接提问即可。支持指令：`/状态`、`/新会话`、`/帮助`。
